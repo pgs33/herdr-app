@@ -232,6 +232,11 @@ fn login_path_answer(out: &str) -> Option<std::ffi::OsString> {
     (!path.is_empty() && path != "$PATH").then(|| path.into())
 }
 
+/// Fetches the core's installer, then runs it. The script is downloaded
+/// before it runs: in `curl … | sh` the status is sh's, so a download that
+/// fails runs an empty script, exits 0, and leaves nothing installed.
+const INSTALL_SCRIPT: &str = "script=$(mktemp) || exit 1; trap 'rm -f \"$script\"' EXIT; curl -fsSL \"$1\" -o \"$script\" && sh \"$script\"";
+
 /// Installs the core's latest release with its own installer (into
 /// ~/.local/bin, or HC_INSTALL_DIR), then finds it. Err: what went wrong.
 pub fn install() -> Result<PathBuf, String> {
@@ -245,7 +250,7 @@ pub fn install() -> Result<PathBuf, String> {
         c
     } else {
         let mut c = crate::spawn::command("sh");
-        c.args(["-c", &format!("curl -fsSL {releases}/core/install.sh | sh")]);
+        c.args(["-c", INSTALL_SCRIPT, "sh", &format!("{releases}/core/install.sh")]);
         c
     };
     let out = cmd.stdin(Stdio::null()).output().map_err(|e| format!("cannot run the installer: {e}"))?;
@@ -463,6 +468,21 @@ mod tests {
             assert!(out.status.success());
             assert_eq!(String::from_utf8(out.stdout).unwrap(), expected);
         }
+    }
+
+    /// `curl … | sh` would exit 0 on a failed download and install nothing.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_installer_download_is_an_error() {
+        let run = |curl: &str| {
+            Command::new("sh")
+                .args(["-c", &format!("curl() {{ {curl} }}; {INSTALL_SCRIPT}"), "sh", "https://example.invalid/core/install.sh"])
+                .output().unwrap()
+        };
+        assert!(!run("return 6").status.success());
+        let out = run(r#"while [ $# -gt 0 ]; do [ "$1" = -o ] && file=$2; shift; done; printf 'echo installed\n' > "$file""#);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "installed\n");
     }
 
     // Fakes the binary with a shell script.
