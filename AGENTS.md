@@ -76,6 +76,13 @@ On Windows it updates `%LOCALAPPDATA%\Programs\herdr-app` and the Start menu;
 quit and reopen Herdr to use the new build. Windows recipes use PowerShell by default;
 `just --shell pwsh --shell-arg -Command <recipe>` uses pwsh.
 
+The compiler version lives in `rust-toolchain.toml`, so `cargo` here always
+uses CI's toolchain: no `RUSTUP_TOOLCHAIN` to export. Bumping Rust means a
+`rustup toolchain install` and one full rebuild of every dependency, so change
+that file and `RUST_TOOLCHAIN` in `.github/workflows/{ci,release}.yml` together.
+The debug and test builds get `debug = 1` (`Cargo.toml`), as in CI, so keep new
+profile settings there rather than in shell variables.
+
 Never run a bare `target/*/herdr-app` (no arguments) on a machine where you
 also use the app without `HERDR_APP_HOME` pointing at a scratch home: it
 opens a second window on your real setup. Subcommands and `--help` only

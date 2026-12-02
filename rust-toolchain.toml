@@ -1,0 +1,7 @@
+# The toolchain CI and release builds use (.github/workflows/{ci,release}.yml
+# RUST_TOOLCHAIN). Pinned here so a local build matches them: switching
+# compilers rebuilds every dependency, so one version everywhere.
+# To bump: rustup toolchain install <version>, then change the channel below
+# and RUST_TOOLCHAIN in both workflows to the same version.
+[toolchain]
+channel = "1.95.0"

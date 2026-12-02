@@ -103,6 +103,12 @@ quickjs-jit-runtime = { path = "vendor/quickjs-jit-runtime" }
 [profile.release.build-override]
 strip = "none"
 
+# File/line backtraces without full debug info: the debug and test builds get
+# CI's setting (.github/workflows/ci.yml), a smaller target/ and quicker links.
+# Ask for more per run: CARGO_PROFILE_DEV_DEBUG=2 just build.
+[profile.dev]
+debug = 1
+
 [profile.dev.package."*"]
 opt-level = 2
 
